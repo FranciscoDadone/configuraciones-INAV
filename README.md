@@ -114,8 +114,9 @@ Radio RadioMaster GX12, modelo **INAV-OPT**. "Arriba" es −100 en EdgeTX (1000 
 - **ARM (SE):** solo arma con el acelerador abajo del todo. ELRS manda CH5 como 1 bit, por eso arriba y medio son lo mismo (desarmado).
 - **MANUAL (SC arriba):** los sticks van directo a los elevones, sin estabilización. Es el modo para despegar a mano: **siempre se despega en MANUAL o en ANGLE, con el acelerador a mano.** No se usa NAV LAUNCH (quitado de la configuración).
 - **ANGLE (SC medio):** estabilizado, el ala vuelve a nivel con los sticks sueltos y limita la inclinación. El acelerador lo maneja el piloto.
-- **NAV WP (SC abajo):** ejecuta la misión cargada (subir a 3000 m y bajar). Acelerador automático: el stick de throttle no manda. **Sin misión cargada, INAV hace RTH en su lugar** (el OSD dice *EN ROUTE TO HOME*): es el comportamiento de INAV, no un error. Por eso, en el banco y armado, SC abajo hace girar el motor.
+- **NAV WP (SC abajo):** ejecuta la misión cargada (subir a 3000 m y bajar). Acelerador automático: el stick de throttle no manda. **Sin misión cargada, INAV hace RTH en su lugar** (el OSD dice *EN ROUTE TO HOME*): es el comportamiento de INAV, no un error. La misión se pierde en cada reinicio salvo que esté guardada en la EEPROM y `nav_wp_load_on_boot = ON` (ya está en la configuración).
 - **NAV RTH (SB abajo):** vuelve a casa y orbita a 50 m sobre el despegue. Acelerador automático. Tiene prioridad sobre SC (corta la misión).
+- **Sin brújula, NAV no entra hasta que el ala se mueve.** INAV toma el rumbo del GPS y solo lo da por válido cuando, armada, va a **≥ 3 m/s (11 km/h) con ≥ 6 satélites**. Hasta entonces rechaza RTH y WP y sigue en ANGLE o MANUAL. Una vez que tuvo rumbo, lo mantiene hasta desarmar. En vuelo no es problema; en el banco hay que armar (sin hélice), caminar rápido o correr con el ala y después bajar SB o SC.
 - En MANUAL, INAV ignora RTH y la misión: **pasar a MANUAL es la forma de recuperar el control total** ante cualquier problema.
 - Antes de armar: **SB arriba** y acelerador abajo. Para probar ANGLE en el banco, sin hélice.
 
@@ -147,7 +148,7 @@ La telemetría CRSF (GPS, altura, velocidad, batería, actitud, modo, RSSI/LQ) b
 6. **Recorridos:** ajustar centro, mínimo y máximo de cada servo para que no fuercen.
 7. **Motor:** en Outputs, con la hélice quitada, comprobar que gira y en qué sentido.
 8. **Voltaje:** comparar la lectura del OSD con un multímetro y ajustar `vbat_scale` si hace falta.
-9. **GPS** (al aire libre): debe conectar y dar fix 3D con ≥ 8 satélites. Si en `status` aparece `UBLOX Proto >= 15.0 required`, el módulo es un clon viejo (M7 o anterior) y no sirve con INAV 9.
+9. **GPS** (al aire libre): debe conectar y dar fix 3D con ≥ 6 satélites (`gps_min_sats = 6`: con menos, INAV no da posición válida y los modos NAV no se activan). Si en `status` aparece `UBLOX Proto >= 15.0 required`, el módulo es un clon viejo (M7 o anterior) y no sirve con INAV 9.
 10. **Failsafe:** sin hélice, armar en el piso y apagar la radio. El OSD debe mostrar FAILSAFE / RTH.
 
 ## Plan de vuelos (no saltar pasos)

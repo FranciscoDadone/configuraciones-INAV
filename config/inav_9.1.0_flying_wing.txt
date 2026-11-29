@@ -109,6 +109,8 @@ set gps_ublox_use_beidou = ON
 set gps_ublox_use_glonass = ON
 # AIR_2G: modelo dinamico aerotransportado (hasta 50 km de altura)
 set gps_dyn_model = AIR_2G
+# Minimo de satelites para considerar la posicion valida (NAV, RTH, home). 6 es el valor por defecto de INAV
+set gps_min_sats = 6
 
 # --- Sin sensor de corriente (ESC independiente) ---
 feature -CURRENT_METER
@@ -119,6 +121,8 @@ set nav_wp_enforce_altitude = 1000
 set nav_fw_climb_angle = 20
 set nav_fw_dive_angle = 15
 set nav_max_altitude = 0
+# Cargar la mision guardada en la EEPROM al arrancar (si no, se pierde en cada reinicio / al enchufar la bateria)
+set nav_wp_load_on_boot = ON
 
 # --- Failsafe y RTH ---
 # Si se pierde el enlace: vuelve a casa; al llegar orbita y baja hasta 50 m sobre el punto de despegue
