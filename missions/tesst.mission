@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<mission>
+	<version value="2.3-pre8"/>
+	<mwp cx="-63.7623523" cy="-35.6598053" home-x="-63.7623523" home-y="-35.6598053" zoom="14.278652058498118"/>
+	<missionitem no="1" action="WAYPOINT" lat="-35.6561538" lon="-63.7649597" alt="50" parameter1="0" parameter2="0" parameter3="0" flag="0"/>
+	<missionitem no="2" action="WAYPOINT" lat="-35.6548299" lon="-63.757477" alt="50" parameter1="0" parameter2="0" parameter3="0" flag="0"/>
+	<missionitem no="3" action="WAYPOINT" lat="-35.6587556" lon="-63.7545545" alt="50" parameter1="0" parameter2="0" parameter3="0" flag="0"/>
+	<missionitem no="4" action="WAYPOINT" lat="-35.6646328" lon="-63.7583806" alt="50" parameter1="0" parameter2="0" parameter3="0" flag="165"/>
+</mission>

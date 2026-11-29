@@ -1,0 +1,145 @@
+# INAV 9.1.0 - SpeedyBee F405 Mini - Ala volante + RadioMaster ER6 (CRSF) + GPS u-blox M10 (vendido como NEO-M8N)
+# Aplicar en la CLI de INAV (pegar todo) o con tools/apply_cli.py
+#
+# Cableado:
+#   ER6 conector CRSF de 4 pines (- + RX TX): TX -> R2 (UART2 RX) | RX -> T2 (UART2 TX) | + -> 5V | - -> GND
+#   (las salidas CH1-CH6 del ER6 son solo PWM, no sirven para CRSF)
+#   GPS TX -> R3 , GPS RX -> T3 , 4V5, GND   (UART3, 9600 baud; 4V5 tiene tension tambien solo con USB)
+#   DJI O4 (bateria aparte): blanco(RX) -> T1, gris(TX) -> R1, marron(GND senal) -> G. Amarillo (S.Bus) NO conectar (pad SBUS = R2 = ELRS)
+#   S1 = ESC (motor) | S3 = elevon izquierdo | S4 = elevon derecho  (S2 queda libre: comparte timer con el motor)
+
+batch start
+
+# --- Plataforma: preset "Airplane without a Tail" (id 4) de INAV Configurator 9.1.0 ---
+set platform_type = AIRPLANE
+set model_preview_type = 8
+set applied_defaults = 4
+set looptime = 1000
+set gyro_main_lpf_hz = 25
+set dterm_lpf_hz = 10
+set d_boost_min = 1.000
+set d_boost_max = 1.000
+set dynamic_gyro_notch_enabled = ON
+set dynamic_gyro_notch_q = 250
+set dynamic_gyro_notch_min_hz = 30
+set ahrs_inertia_comp_method = ADAPTIVE
+set throttle_idle = 5.000
+set rc_yaw_expo = 30
+set rc_expo = 30
+set roll_rate = 18
+set pitch_rate = 9
+set yaw_rate = 3
+set nav_fw_pos_xy_p = 75
+set fw_turn_assist_pitch_gain = 0.300
+set max_angle_inclination_rll = 550
+set nav_fw_bank_angle = 45
+set fw_p_pitch = 15
+set fw_i_pitch = 5
+set fw_d_pitch = 5
+set fw_ff_pitch = 70
+set fw_p_roll = 15
+set fw_i_roll = 3
+set fw_d_roll = 7
+set fw_ff_roll = 50
+set fw_p_yaw = 20
+set fw_i_yaw = 0
+set fw_d_yaw = 0
+set fw_ff_yaw = 100
+set nav_fw_pos_z_p = 25
+set nav_fw_pos_z_i = 6
+set nav_fw_pos_z_d = 5
+set nav_fw_pos_z_ff = 25
+set nav_fw_alt_control_response = 45
+set airmode_type = STICK_CENTER_ONCE
+set small_angle = 180
+set nav_fw_control_smoothness = 2
+set nav_rth_allow_landing = FS_ONLY
+set nav_wp_radius = 1000
+set nav_wp_max_safe_distance = 500
+set nav_fw_launch_max_angle = 75
+set nav_fw_launch_motor_delay = 100
+set nav_fw_launch_max_altitude = 5000
+set tpa_rate = 80
+
+# --- Mixer: Flying Wing (preset 8) ---
+set motorstop_on_low = ON
+mmix reset
+mmix 0 1.000 0.000 0.000 0.000
+smix reset
+smix 0 1 0 50 0 -1
+smix 1 1 1 50 0 -1
+smix 2 2 0 -50 0 -1
+smix 3 2 1 50 0 -1
+
+# --- Salidas: ESC de avion PWM estandar, servos analogicos 50 Hz ---
+# Sin PWM_OUTPUT_ENABLE, INAV no genera senal en los pads M1-M4 (motor y servos quedan muertos)
+feature PWM_OUTPUT_ENABLE
+set motor_pwm_protocol = STANDARD
+set motor_pwm_rate = 50
+set servo_pwm_rate = 50
+
+# --- Puertos serie ---
+# UART1 (id 0) = DJI O4 (MSP DisplayPort, 33554432) | UART2 (id 1) = receptor CRSF
+# UART3 (id 2) = GPS (9600) | UART4 (id 3) = MSP (Bluetooth interno) | UART5 (id 4) y UART6 (id 5) sin funcion
+serial 0 33554432 115200 115200 0 115200
+serial 1 64 115200 115200 0 115200
+serial 2 2 115200 9600 0 115200
+serial 4 0 115200 9600 0 115200
+serial 5 0 115200 9600 0 115200
+
+# --- OSD en DJI O4: MSP DisplayPort HD 53x20 con simbolos nativos de INAV ---
+set osd_video_system = DJI_NATIVE
+# El firmware del O4 implementa mal MSP DisplayPort: sin esto el O4 no detecta el ARM (potencia de video / grabacion)
+set enable_broken_o4_workaround = ON
+
+# --- Receptor ELRS (CRSF) con telemetria ---
+set receiver_type = SERIAL
+set serialrx_provider = CRSF
+set serialrx_inverted = OFF
+set serialrx_halfduplex = OFF
+feature TELEMETRY
+
+# --- GPS u-blox (detectado: UBLOX10, protocolo 34.09; vendido como NEO-M8N) ---
+feature GPS
+set gps_provider = UBLOX
+set gps_auto_config = ON
+set gps_auto_baud = ON
+set gps_ublox_use_galileo = ON
+set gps_ublox_use_beidou = ON
+set gps_ublox_use_glonass = ON
+# AIR_2G: modelo dinamico aerotransportado (hasta 50 km de altura)
+set gps_dyn_model = AIR_2G
+
+# --- Sin sensor de corriente (ESC independiente) ---
+feature -CURRENT_METER
+
+# --- Navegacion / mision de altura ---
+# Waypoints: no avanzar hasta llegar a la altura del WP (tolerancia 10 m); orbita mientras sube o baja
+set nav_wp_enforce_altitude = 1000
+set nav_fw_climb_angle = 20
+set nav_fw_dive_angle = 15
+set nav_max_altitude = 0
+
+# --- Failsafe y RTH ---
+# Si se pierde el enlace: vuelve a casa; al llegar orbita y baja hasta 50 m sobre el punto de despegue
+set failsafe_procedure = RTH
+set failsafe_mission_delay = 0
+set nav_rth_alt_mode = AT_LEAST
+set nav_rth_altitude = 5000
+set nav_rth_home_altitude = 5000
+
+# --- Modos (AUX1 = CH5 ... ) ---
+# CH5 alto            -> ARM
+# CH6 bajo/medio/alto -> MANUAL / ANGLE / NAV WP (mision)
+# CH7 alto            -> NAV RTH
+# CH8 sin uso (no se usa NAV LAUNCH: siempre se despega a mano en MANUAL o ANGLE)
+aux 0 0 0 1700 2100
+aux 1 12 1 900 1300
+aux 2 1 1 1300 2100
+aux 3 28 1 1700 2100
+aux 4 10 2 1700 2100
+aux 5 0 0 900 900
+
+set name = OPTERRA
+
+save
