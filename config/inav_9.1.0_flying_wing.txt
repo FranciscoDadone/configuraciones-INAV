@@ -30,9 +30,10 @@ set roll_rate = 18
 set pitch_rate = 9
 set yaw_rate = 3
 set nav_fw_pos_xy_p = 75
-set fw_turn_assist_pitch_gain = 0.300
+# Preset del Configurator = 0.3; con eso el ala perdia altura y entraba en espiral en los giros de NAV. 1.0 = default de INAV
+set fw_turn_assist_pitch_gain = 1.000
 set max_angle_inclination_rll = 550
-set nav_fw_bank_angle = 45
+set nav_fw_bank_angle = 15
 set fw_p_pitch = 15
 set fw_i_pitch = 5
 set fw_d_pitch = 5
@@ -55,7 +56,7 @@ set small_angle = 180
 set nav_fw_control_smoothness = 2
 set nav_rth_allow_landing = FS_ONLY
 set nav_wp_radius = 1000
-set nav_wp_max_safe_distance = 500
+set nav_wp_max_safe_distance = 0
 set nav_fw_launch_max_angle = 75
 set nav_fw_launch_motor_delay = 100
 set nav_fw_launch_max_altitude = 5000
@@ -70,6 +71,14 @@ smix 0 1 0 50 0 -1
 smix 1 1 1 50 0 -1
 smix 2 2 0 -50 0 -1
 smix 3 2 1 50 0 -1
+# Servos (min max centro rate). Servo 2 invertido. Centros = trim de la radio en MANUAL (pitch 1372, roll 1487)
+# pasado a la placa, para que la radio vuele con trim en cero y NAV/ANGLE tengan el mismo punto neutro
+servo 1 1000 2000 1454 100
+servo 2 1000 2000 1539 -100
+# Autotrim continuo: en modos estabilizados (no MANUAL), volando recto y nivelado con sticks centrados y rumbo GPS,
+# pasa el termino I de pitch/roll a los centros de los servos; los guarda al desarmar. Los centros de arriba son
+# solo el punto de partida: despues de volar, copiar los que quedaron en la placa (comando `servo`) a este archivo.
+feature FW_AUTOTRIM
 
 # --- Salidas: ESC de avion PWM estandar, servos analogicos 50 Hz ---
 # Sin PWM_OUTPUT_ENABLE, INAV no genera senal en los pads M1-M4 (motor y servos quedan muertos)
@@ -120,6 +129,10 @@ feature -CURRENT_METER
 set nav_wp_enforce_altitude = 1000
 set nav_fw_climb_angle = 20
 set nav_fw_dive_angle = 15
+# Acelerador en NAV: crucero 1400 + 30 us por grado de nariz arriba -> a 20 grados de ascenso llega a 2000 (maximo)
+set nav_fw_cruise_thr = 1400
+set nav_fw_pitch2thr = 30
+set nav_fw_max_thr = 2000
 set nav_max_altitude = 0
 # Cargar la mision guardada en la EEPROM al arrancar (si no, se pierde en cada reinicio / al enchufar la bateria)
 set nav_wp_load_on_boot = ON
@@ -145,5 +158,10 @@ aux 4 10 2 1700 2100
 aux 5 0 0 900 900
 
 set name = OPTERRA
+
+# --- Blackbox: 1/100 del looptime de 1 kHz = ~10 Hz. A 1/2 (~500 Hz) los 8 MB del flash se llenaban en ~4 min;
+# a 10 Hz entran varias horas. Bajar el log: Configurator > Blackbox, o MSP_DATAFLASH_READ. Borrar con flash_erase.
+set blackbox_rate_num = 1
+set blackbox_rate_denom = 100
 
 save
