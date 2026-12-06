@@ -4,7 +4,7 @@
 # Cableado:
 #   ER6 conector CRSF de 4 pines (- + RX TX): TX -> R2 (UART2 RX) | RX -> T2 (UART2 TX) | + -> 5V | - -> GND
 #   (las salidas CH1-CH6 del ER6 son solo PWM, no sirven para CRSF)
-#   GPS TX -> R3 , GPS RX -> T3 , 4V5, GND   (UART3, 9600 baud; 4V5 tiene tension tambien solo con USB)
+#   GPS TX -> R3 , GPS RX -> T3 , 4V5, GND   (UART3, 115200 baud; 4V5 tiene tension tambien solo con USB)
 #   DJI O4 (bateria aparte): blanco(RX) -> T1, gris(TX) -> R1, marron(GND senal) -> G. Amarillo (S.Bus) NO conectar (pad SBUS = R2 = ELRS)
 #   S1 = ESC (motor) | S3 = elevon izquierdo | S4 = elevon derecho  (S2 queda libre: comparte timer con el motor)
 
@@ -22,7 +22,31 @@ set d_boost_max = 1.000
 set dynamic_gyro_notch_enabled = ON
 set dynamic_gyro_notch_q = 250
 set dynamic_gyro_notch_min_hz = 30
-set ahrs_inertia_comp_method = ADAPTIVE
+# VELNED en vez de ADAPTIVE (preset). Vuelos 4-7 del 2026-12-06: simulando el AHRS con el giroscopo y acelerometro del
+# blackbox, el horizonte de INAV coincide (3-4 grados RMS) con un filtro SIN compensacion centrifuga, y no con uno compensado
+# (11-17 grados): en giros se iba hacia nivelado y al acelerar creia nariz arriba. Se fuerza VELNED (aceleracion real del GPS)
+# para saltear la seleccion de ADAPTIVE. Verificar en el proximo vuelo con la misma simulacion.
+set ahrs_inertia_comp_method = VELNED
+# Pasabajos del acelerometro 15 -> 5 Hz: a crucero/pleno el modulo del acc tenia +-0,25 g de ruido y INAV casi no lo
+# usaba en giros largos (solo confia en el acc si mide 0,8-1,2 g): el horizonte derivaba ~15 grados de pitch en las orbitas.
+# El acc solo corrige el horizonte lentamente, el retraso extra no afecta.
+set acc_lpf_hz = 5
+# Placa sobre goma espuma inclinada ~4,5 grados a la derecha respecto del ala (medido 2026-12-06 con el ala nivelada y
+# tools/attitude.py: roll +4,5 -> +0,5 con esto). Sin compensar, INAV creia ir nivelado yendo inclinado a la izquierda y bajaba
+# en las orbitas a la izquierda. Si se vuelve a pegar la placa, poner en 0 y medir de nuevo.
+set align_board_roll = 45
+# Placa montada girada 180 grados (flecha hacia atras). Estaba en 178 en la placa: corregido a 180
+set align_board_yaw = 1800
+# ahrs_dcm_kp queda en 2000 (default). Se probo 4000 (vuelo 7): sin compensacion efectiva tira mas fuerte hacia el
+# acelerometro sin compensar y en los giros y aceleraciones el horizonte fue peor.
+set ahrs_dcm_kp = 2000
+# INAV 9.1 no aplica la compensacion centrifuga en vuelo (ni ADAPTIVE ni VELNED: vuelo 8 del 2026-12-06, el horizonte
+# coincide 2,8 grados RMS con un AHRS sin compensar). El giroscopo integra bien (<1 grado/s de error), asi que se ignora el
+# acelerometro durante los giros: con GPS INAV multiplica el umbral por 4 -> peso del acc 100% por debajo de ~4 grados/s de
+# rotacion y 0% por encima de ~12. Simulado sobre los vuelos 7 y 8: error del horizonte RMS 10,7->6,8 y 9,6->4,7 grados,
+# p95 17->9,5 y 15,5->6,5 (tools/ahrs_sim.py). Defaults: 15 y 5.
+set ahrs_acc_ignore_rate = 2
+set ahrs_acc_ignore_slope = 1
 set throttle_idle = 5.000
 set rc_yaw_expo = 30
 set rc_expo = 30
@@ -33,7 +57,14 @@ set nav_fw_pos_xy_p = 75
 # Preset del Configurator = 0.3; con eso el ala perdia altura y entraba en espiral en los giros de NAV. 1.0 = default de INAV
 set fw_turn_assist_pitch_gain = 1.000
 set max_angle_inclination_rll = 550
-set nav_fw_bank_angle = 15
+# Inclinacion maxima en NAV (WP/RTH): 30 grados -> radio de giro ~57 m a 18 m/s (con 15 eran ~120 m)
+set nav_fw_bank_angle = 30
+# Radio de la orbita (WP con altura forzada, RTH, loiter): 200 m. Con 75 m, a 20-28 m/s necesitaba inclinar
+# al maximo (30 en INAV, ~38 reales) y con motor a fondo no subia: perdia 30-60 m por vuelta (blackbox 2026-12-06, vuelo 4).
+# Con 150 m todavia bajaba en el tramo con viento a favor (vuelo 5): 200 m -> ~10 grados contra el viento y ~19 a favor (a 26 m/s)
+set nav_fw_loiter_radius = 20000
+# Orbitas hacia la izquierda (puesto desde el Configurator)
+set fw_loiter_direction = LEFT
 set fw_p_pitch = 15
 set fw_i_pitch = 5
 set fw_d_pitch = 5
@@ -71,10 +102,16 @@ smix 0 1 0 50 0 -1
 smix 1 1 1 50 0 -1
 smix 2 2 0 -50 0 -1
 smix 3 2 1 50 0 -1
-# Servos (min max centro rate). Servo 2 invertido. Centros = trim de la radio en MANUAL (pitch 1372, roll 1487)
-# pasado a la placa, para que la radio vuele con trim en cero y NAV/ANGLE tengan el mismo punto neutro
-servo 1 1000 2000 1454 100
-servo 2 1000 2000 1539 -100
+# Servos (min max centro rate). Servo 2 invertido. Trims de la radio SIEMPRE en cero.
+# Centros medidos en el blackbox del 2026-12-06 (backup/blackbox/2026-12-06_vuelos1-8.bbl, log 2): mediana de los servos
+# en MANUAL, alas niveladas y altura constante, a ~21 m/s y ~1650 de acelerador. Antes 1454/1539 (trim de radio 1372):
+# con eso el ala necesitaba ~23% de stick atras para volar recta y en ANGLE caia de nariz.
+# Si se mueve el CG o las varillas de los elevones, estos centros dejan de valer: volver a medir.
+# Centros despues de los vuelos del 2026-12-06 con autotrim (partieron de 1403/1589; vuelo 9, mision WP completa OK)
+servo 1 1000 2000 1340 100
+servo 2 1000 2000 1599 -100
+# En vuelo recto el ala va con la nariz ~4,4 grados arriba (attitude del blackbox): ese es el "nivelado" para ANGLE/NAV
+set fw_level_pitch_trim = 4
 # Autotrim continuo: en modos estabilizados (no MANUAL), volando recto y nivelado con sticks centrados y rumbo GPS,
 # pasa el termino I de pitch/roll a los centros de los servos; los guarda al desarmar. Los centros de arriba son
 # solo el punto de partida: despues de volar, copiar los que quedaron en la placa (comando `servo`) a este archivo.
@@ -89,10 +126,14 @@ set servo_pwm_rate = 50
 
 # --- Puertos serie ---
 # UART1 (id 0) = DJI O4 (MSP DisplayPort, 33554432) | UART2 (id 1) = receptor CRSF
-# UART3 (id 2) = GPS (9600) | UART4 (id 3) = MSP (Bluetooth interno) | UART5 (id 4) y UART6 (id 5) sin funcion
+# UART3 (id 2) = GPS (115200) | UART4 (id 3) = MSP (Bluetooth interno) | UART5 (id 4) y UART6 (id 5) sin funcion
 serial 0 33554432 115200 115200 0 115200
 serial 1 64 115200 115200 0 115200
-serial 2 2 115200 9600 0 115200
+# GPS a 115200: a 9600 el M10 (8 Hz, 30+ satelites) manda mas datos de los que entran por el puerto, se le llena
+# el buffer y los datos llegaban a INAV ~14 s tarde (blackbox 2026-12-06: altura GPS = baro de 14 s antes).
+# Con eso fallaban NAV/WP y tambien el horizonte en los giros (rumbo y compensacion centrifuga usan el GPS).
+# gps_auto_baud reconfigura el modulo solo al arrancar.
+serial 2 2 115200 115200 0 115200
 serial 4 0 115200 9600 0 115200
 serial 5 0 115200 9600 0 115200
 
@@ -100,6 +141,13 @@ serial 5 0 115200 9600 0 115200
 set osd_video_system = DJI_NATIVE
 # El firmware del O4 implementa mal MSP DisplayPort: sin esto el O4 no detecta el ARM (potencia de video / grabacion)
 set enable_broken_o4_workaround = ON
+# Alarmas del OSD (puestas desde el Configurator): tiempo de vuelo 60 min, distancia 5000 m
+set osd_time_alarm = 60
+set osd_dist_alarm = 5000
+# VTX del O4 (puesto desde el Configurator)
+set vtx_band = 4
+set vtx_channel = 4
+set vtx_power = 3
 
 # --- Receptor ELRS (CRSF) con telemetria ---
 set receiver_type = SERIAL
@@ -127,35 +175,38 @@ feature -CURRENT_METER
 # --- Navegacion / mision de altura ---
 # Waypoints: no avanzar hasta llegar a la altura del WP (tolerancia 10 m); orbita mientras sube o baja
 set nav_wp_enforce_altitude = 1000
-set nav_fw_climb_angle = 20
+set nav_fw_climb_angle = 15
 set nav_fw_dive_angle = 15
-# Acelerador en NAV: crucero 1400 + 30 us por grado de nariz arriba -> a 20 grados de ascenso llega a 2000 (maximo)
+# Acelerador en NAV: crucero 1400 + 60 us por grado de nariz arriba -> desde ~10 grados de ascenso va a 2000 (motor al maximo).
+# Con 30 us/grado y subida limitada a 15 grados llegaba solo a 1850 en NAV (en MANUAL el motor llega a 2000)
 set nav_fw_cruise_thr = 1400
-set nav_fw_pitch2thr = 30
+set nav_fw_pitch2thr = 60
 set nav_fw_max_thr = 2000
 set nav_max_altitude = 0
 # Cargar la mision guardada en la EEPROM al arrancar (si no, se pierde en cada reinicio / al enchufar la bateria)
 set nav_wp_load_on_boot = ON
 
 # --- Failsafe y RTH ---
-# Si se pierde el enlace: vuelve a casa; al llegar orbita y baja hasta 50 m sobre el punto de despegue
+# Si se pierde el enlace: vuelve a casa; al llegar orbita y baja hasta 100 m sobre el punto de despegue
 set failsafe_procedure = RTH
 set failsafe_mission_delay = 0
 set nav_rth_alt_mode = AT_LEAST
-set nav_rth_altitude = 5000
-set nav_rth_home_altitude = 5000
+set nav_rth_altitude = 10000
+set nav_rth_home_altitude = 10000
 
 # --- Modos (AUX1 = CH5 ... ) ---
 # CH5 alto            -> ARM
 # CH6 bajo/medio/alto -> MANUAL / ANGLE / NAV WP (mision)
 # CH7 alto            -> NAV RTH
+# TURN ASSIST (id 35) en el mismo rango de CH6 que ANGLE: en ANGLE agrega la profundidad/yaw de un giro coordinado,
+# asi el ala vira cerrado sin perder altura (en NAV INAV ya lo activa solo)
 # CH8 sin uso (no se usa NAV LAUNCH: siempre se despega a mano en MANUAL o ANGLE)
 aux 0 0 0 1700 2100
 aux 1 12 1 900 1300
 aux 2 1 1 1300 2100
 aux 3 28 1 1700 2100
 aux 4 10 2 1700 2100
-aux 5 0 0 900 900
+aux 5 35 1 1300 2100
 
 set name = OPTERRA
 

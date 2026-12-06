@@ -8,7 +8,7 @@
 - **Salidas:** `feature PWM_OUTPUT_ENABLE` es **obligatorio**. Sin él, INAV no manda señal a M1–M4 y el motor y los servos no responden, aunque el Configurator muestre valores.
 - Sensores detectados: gyro y acelerómetro ICM42605 y **barómetro DPS310 OK**. El OSD va por MSP DisplayPort al DJI O4 (53×20).
 - Diff con el O4 configurado: `backup/inav_9.1.0_diff_all_con_o4.txt`.
-- **Configuración vigente (la que anda):** `backup/inav_9.1.0_diff_all_gps_uart3.txt`. El GPS está en **UART3 a 9600 baud** porque en UART6 no funcionaba, con GPS + Galileo + BeiDou + GLONASS. `config/inav_9.1.0_flying_wing.txt` está actualizado para coincidir.
+- **Configuración vigente (la que anda):** `backup/inav_9.1.0_diff_all_2026-12-06_wp_ok.txt` (`diff all` sacado de la placa después del vuelo del 2026-12-06 que hizo toda la misión WP bien). La anterior era `backup/inav_9.1.0_diff_all_gps_uart3.txt`. El GPS está en **UART3 a 115200 baud** (en UART6 no funcionaba; a 9600 los datos llegaban ~14 s tarde), con GPS + Galileo + BeiDou + GLONASS. `config/inav_9.1.0_flying_wing.txt` está actualizado para coincidir.
 
 Para volver a aplicar la configuración (por ejemplo después de un reset):
 
@@ -49,7 +49,7 @@ El positivo (rojo) de los servos va al rojo del BEC del ESC. **No** conectarlo a
 | S2 | No usar. Comparte timer con el motor, así que no puede mover un servo. |
 | **R2** (UART2 RX) | ER6 pin **TX** del conector CRSF de 4 pines (− + RX TX) |
 | **T2** (UART2 TX) | ER6 pin **RX** del conector CRSF (telemetría) |
-| **R3** (UART3 RX) | GPS **TX** (GPS a 9600 baud) |
+| **R3** (UART3 RX) | GPS **TX** (GPS a 115200 baud) |
 | **T3** (UART3 TX) | GPS **RX** |
 | **T1, R1, G** (fila inferior, cara superior) | **DJI O4**: OSD por MSP DisplayPort en UART1. El O4 se alimenta de una batería aparte; el pad 9V no se usa. |
 | ~~SBUS~~ | **NO conectar** el cable SBUS del arnés DJI. Ese pad es R2, donde va el ELRS. |
