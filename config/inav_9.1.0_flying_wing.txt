@@ -150,6 +150,11 @@ set enable_broken_o4_workaround = ON
 # Alarmas del OSD (puestas desde el Configurator): tiempo de vuelo 60 min, distancia 5000 m
 set osd_time_alarm = 60
 set osd_dist_alarm = 5000
+# HUD: simbolo de home (H) dibujado en su posicion real sobre la imagen, con la distancia.
+# El HUD es parte del elemento "cruz central" (osd_layout item 2), asi que la cruz tiene que estar visible.
+# Sin brujula solo aparece con rumbo valido (armado y >= 3 m/s).
+set osd_hud_homepoint = ON
+osd_layout 0 2 0 0 V
 # VTX del O4 (puesto desde el Configurator)
 set vtx_band = 4
 set vtx_channel = 4
