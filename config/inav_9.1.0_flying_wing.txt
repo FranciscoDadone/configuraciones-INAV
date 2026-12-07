@@ -47,7 +47,10 @@ set ahrs_dcm_kp = 2000
 # p95 17->9,5 y 15,5->6,5 (tools/ahrs_sim.py). Defaults: 15 y 5.
 set ahrs_acc_ignore_rate = 2
 set ahrs_acc_ignore_slope = 1
-set throttle_idle = 5.000
+# Ralenti 0 (antes 5 %): en NAV INAV no apaga el motor (nav_overrides_motor_stop = ALL_NAV) y lo minimo que da es el
+# ralenti. Con 0 el ESC recibe 1050 us en los descensos de NAV (ver nav_fw_min_thr). En MANUAL/ANGLE con el stick abajo
+# motorstop_on_low lo apaga igual (1000 us).
+set throttle_idle = 0
 set rc_yaw_expo = 30
 set rc_expo = 30
 set roll_rate = 18
@@ -62,7 +65,10 @@ set nav_fw_bank_angle = 30
 # Radio de la orbita (WP con altura forzada, RTH, loiter): 200 m. Con 75 m, a 20-28 m/s necesitaba inclinar
 # al maximo (30 en INAV, ~38 reales) y con motor a fondo no subia: perdia 30-60 m por vuelta (blackbox 2026-12-06, vuelo 4).
 # Con 150 m todavia bajaba en el tramo con viento a favor (vuelo 5): 200 m -> ~10 grados contra el viento y ~19 a favor (a 26 m/s)
-set nav_fw_loiter_radius = 20000
+# 300 m (maximo de INAV) desde el vuelo 10 (2000 m, 2026-12-06): con 200 m y 7,5 m/s de viento en altura, el tramo a favor
+# (29-33 m/s de velocidad sobre el suelo, 29 % del tiempo) iba inclinado al tope de 30 grados y subia 0,9 m/s de promedio
+# (sobre 1300 m bajaba), contra 2,8 m/s en el resto de la orbita. Ascenso medio 2,3 m/s.
+set nav_fw_loiter_radius = 30000
 # Orbitas hacia la izquierda (puesto desde el Configurator)
 set fw_loiter_direction = LEFT
 set fw_p_pitch = 15
@@ -182,6 +188,9 @@ set nav_fw_dive_angle = 15
 set nav_fw_cruise_thr = 1400
 set nav_fw_pitch2thr = 60
 set nav_fw_max_thr = 2000
+# Minimo del acelerador en NAV: 1000 (default 1200). En el RTH desde 2000 m (vuelo 10) bajo 6 min con el motor a ~1260
+# sin necesidad: planeando con el motor apagado baja 2-5 m/s. Con 1000 el motor queda en el ralenti (throttle_idle 0).
+set nav_fw_min_thr = 1000
 set nav_max_altitude = 0
 # Cargar la mision guardada en la EEPROM al arrancar (si no, se pierde en cada reinicio / al enchufar la bateria)
 set nav_wp_load_on_boot = ON
