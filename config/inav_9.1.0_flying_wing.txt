@@ -219,6 +219,17 @@ set nav_rth_alt_mode = AT_LEAST
 set nav_rth_altitude = 30000
 # Altura al llegar a casa: 300 m (antes 100 m). Orbita sobre el despegue a 300 m.
 set nav_rth_home_altitude = 30000
+# Safehome: al armar, INAV usa como casa el safehome habilitado mas cercano si esta a menos de esta distancia
+# del punto de armado (default 200 m, maximo 650 m). Los safehomes se cargan en Mission Control del Configurator.
+set safehome_max_distance = 40000
+# Safehome 0 (cargado desde Mission Control, 2026-12-08): lat/lon en grados x 10.000.000.
+safehome 0 1 -356963899 -637553502
+# Aproximacion del safehome 0: <idx> <alt aproximacion cm> <alt aterrizaje cm> <direccion 0=izq> <rumbo1> <rumbo2> <ref nivel del mar>
+# Con los dos rumbos en 0 INAV no hace la aproximacion con pista: en failsafe (nav_rth_allow_landing = FS_ONLY)
+# aterriza orbitando sobre el punto, y toca tierra en algun lugar del circulo de nav_fw_loiter_radius (300 m).
+fwapproach 0 30000 500 0 0 0 0
+# Aproximacion para un WP de aterrizaje de la mision 1 (indice 8; ya estaba en la placa, puesta por el Configurator)
+fwapproach 8 6000 500 0 0 0 0
 
 # --- Modos (AUX1 = CH5 ... ) ---
 # CH5 alto            -> ARM
