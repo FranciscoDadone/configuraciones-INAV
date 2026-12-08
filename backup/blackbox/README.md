@@ -16,3 +16,7 @@ Volcados completos del flash de la placa (bajados con `tools/flash_dl.py`). Deco
 | | 8 | 7 | `align_board_roll` 4,5°, motor a fondo en subidas. Picadas en giros: INAV no compensa el horizonte |
 | | 9 | 8 | `ahrs_dcm_kp` 2000 + VELNED: igual sin compensación |
 | `2026-12-06_vuelo9_wp_ok.bbl` | 1 | 9 | `ahrs_acc_ignore_rate` 2 / slope 1: **misión WP completa OK** (config en `../inav_9.1.0_diff_all_2026-12-06_wp_ok.txt`) |
+| `2026-12-08_vuelos11-13.bbl` | 1 | 11 | Misión WP a ~3000 m (28,7 min). RTH al terminar la misión |
+| | 2-3 | — | Armados cortos en tierra |
+| | 4 | 12 | Misión WP corta (5 min), RTH a los 3 min |
+| | 5 | 13 | Misión WP a ~3000 m (26 min), RTH a 300 m. **No fue al safehome**: se armó a 585 m y `safehome_max_distance` era 400 m (se subió a 650 m) |
