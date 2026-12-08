@@ -155,6 +155,11 @@ set osd_dist_alarm = 5000
 # Sin brujula solo aparece con rumbo valido (armado y >= 3 m/s).
 set osd_hud_homepoint = ON
 osd_layout 0 2 0 0 V
+# Viento estimado (elemento 46, "Wind speed horizontal"): velocidad + flecha de direccion.
+# No hace falta tubo pitot: INAV lo calcula con el GPS cuando el avion cambia de rumbo (giros, orbitas).
+# La flecha es relativa a la nariz y apunta hacia donde va el aire: flecha arriba = viento de cola, abajo = de frente.
+# Mientras no hay estimacion valida la unidad parpadea con '*'. Posicion por defecto de INAV (col 3, fila 6), libre en este layout.
+osd_layout 0 46 3 6 V
 # VTX del O4 (puesto desde el Configurator)
 set vtx_band = 4
 set vtx_channel = 4
@@ -186,7 +191,12 @@ feature -CURRENT_METER
 # --- Navegacion / mision de altura ---
 # Waypoints: no avanzar hasta llegar a la altura del WP (tolerancia 10 m); orbita mientras sube o baja
 set nav_wp_enforce_altitude = 1000
-set nav_fw_climb_angle = 15
+# Angulo maximo de nariz arriba en NAV: 15 -> 20 grados. En el vuelo 10 (subida a 2000 m) el control de altura estaba
+# pegado al tope de 15 el 34 % del tiempo (pedia 3,4 m/s y lograba 2,3), con el motor ya a 2000 y ~22 m/s de velocidad
+# respecto del aire. A ese tope se le suma fw_level_pitch_trim: la nariz real llega a ~24 grados (antes ~18).
+# Sin sensor de velocidad INAV no protege contra la perdida: si en el OSD la velocidad baja de ~13 m/s
+# en el tramo con viento a favor, volver a 17-18.
+set nav_fw_climb_angle = 20
 set nav_fw_dive_angle = 15
 # Acelerador en NAV: crucero 1400 + 60 us por grado de nariz arriba -> desde ~10 grados de ascenso va a 2000 (motor al maximo).
 # Con 30 us/grado y subida limitada a 15 grados llegaba solo a 1850 en NAV (en MANUAL el motor llega a 2000)
@@ -201,12 +211,14 @@ set nav_max_altitude = 0
 set nav_wp_load_on_boot = ON
 
 # --- Failsafe y RTH ---
-# Si se pierde el enlace: vuelve a casa; al llegar orbita y baja hasta 100 m sobre el punto de despegue
+# Si se pierde el enlace: vuelve a casa a 300 m (o mas alto si ya lo estaba) y al llegar orbita a 300 m sobre el despegue
 set failsafe_procedure = RTH
 set failsafe_mission_delay = 0
 set nav_rth_alt_mode = AT_LEAST
-set nav_rth_altitude = 10000
-set nav_rth_home_altitude = 10000
+# Altura de vuelta: 300 m (antes 100 m). Si el RTH arranca mas bajo, primero sube a 300 m; si esta mas alto, vuelve a esa altura.
+set nav_rth_altitude = 30000
+# Altura al llegar a casa: 300 m (antes 100 m). Orbita sobre el despegue a 300 m.
+set nav_rth_home_altitude = 30000
 
 # --- Modos (AUX1 = CH5 ... ) ---
 # CH5 alto            -> ARM
