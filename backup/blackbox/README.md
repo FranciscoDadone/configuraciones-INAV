@@ -1,6 +1,6 @@
 # Blackbox
 
-Volcados completos del flash de la placa (bajados con `tools/flash_dl.py`). Decodificar con
+Volcados completos del flash de la placa (bajados con `tools/flash_dl.py`; después se borra con `tools/flash_erase.py`, que solo borra si el flash coincide con el respaldo). Decodificar con
 `blackbox_decode --merge-gps archivo.bbl` (github.com/iNavFlight/blackbox-tools): cada log del archivo sale como `archivo.NN.csv`.
 
 | Archivo | Log | Vuelo | Configuración probada / qué pasó |
@@ -20,3 +20,6 @@ Volcados completos del flash de la placa (bajados con `tools/flash_dl.py`). Deco
 | | 2-3 | — | Armados cortos en tierra |
 | | 4 | 12 | Misión WP corta (5 min), RTH a los 3 min |
 | | 5 | 13 | Misión WP a ~3000 m (26 min), RTH a 300 m. **No fue al safehome**: se armó a 585 m y `safehome_max_distance` era 400 m (se subió a 650 m) |
+| `2026-12-11_vuelos14-16.bbl` | 1 | 14 (2026-12-08) | Misión WP a ~3300 m (29 min), RTH, aterrizaje en MANUAL. Faltaba en el volcado anterior |
+| | 2 | 15 | **Sin tapa y con sonda meteorológica** (5 min, casi todo MANUAL). Para volar nivelado hizo falta 48-73 us de elevón arriba (stick atrás 23-35 %). En ANGLE, con el stick a fondo, la nariz solo subía 3-7°: la compensación de pitch se quedó sin margen. El autotrim no corrigió: el stick nunca estuvo centrado |
+| | 3 | 16 | `nav_fw_max_thr` 1900. Batería sin cargar (12,00 V en reposo). En WP subió a 3,3 m/s (igual que con 2000) a ~19 m/s de velocidad (antes ~22). Los primeros 2 min en MANUAL/ANGLE: tardó 124 s en llegar a 200 m. A 1500 m tenía 10,92 V bajo carga, el voltaje que los vuelos 11, 13 y 14 tenían a ~3000 m: RTH con la llave a 1550 m (18,5 min) |

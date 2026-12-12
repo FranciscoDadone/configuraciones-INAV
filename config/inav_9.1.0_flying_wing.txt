@@ -95,8 +95,14 @@ set nav_rth_allow_landing = FS_ONLY
 set nav_wp_radius = 1000
 set nav_wp_max_safe_distance = 0
 set nav_fw_launch_max_angle = 75
-set nav_fw_launch_motor_delay = 100
+# 500 ms (antes 100): en el lanzamiento a mano, la helice arranca cuando el ala ya se alejo de la mano.
+set nav_fw_launch_motor_delay = 500
 set nav_fw_launch_max_altitude = 5000
+# NAV LAUNCH siempre activo (feature FW_LAUNCH, sin interruptor): al armar en un modo que no sea MANUAL queda en espera
+# con el motor detenido (nav_fw_launch_idle_thr = 1000). Al detectar el lanzamiento arranca el motor a nav_fw_launch_thr
+# (1700) despues de nav_fw_launch_motor_delay (500 ms). Termina al mover los sticks o a los nav_fw_launch_timeout (5 s),
+# o al llegar a nav_fw_launch_max_altitude (50 m).
+feature FW_LAUNCH
 set tpa_rate = 80
 
 # --- Mixer: Flying Wing (preset 8) ---
@@ -114,8 +120,9 @@ smix 3 2 1 50 0 -1
 # con eso el ala necesitaba ~23% de stick atras para volar recta y en ANGLE caia de nariz.
 # Si se mueve el CG o las varillas de los elevones, estos centros dejan de valer: volver a medir.
 # Centros despues de los vuelos del 2026-12-06 con autotrim (partieron de 1403/1589; vuelo 9, mision WP completa OK)
-servo 1 1000 2000 1340 100
-servo 2 1000 2000 1599 -100
+# Centros leidos de la placa el 2026-12-12 (autotrim de los vuelos 14-16). Antes 1340/1599.
+servo 1 1000 2000 1366 100
+servo 2 1000 2000 1573 -100
 # En vuelo recto el ala va con la nariz ~4,4 grados arriba (attitude del blackbox): ese es el "nivelado" para ANGLE/NAV
 set fw_level_pitch_trim = 4
 # Autotrim continuo: en modos estabilizados (no MANUAL), volando recto y nivelado con sticks centrados y rumbo GPS,
@@ -198,11 +205,13 @@ set nav_wp_enforce_altitude = 1000
 # en el tramo con viento a favor, volver a 17-18.
 set nav_fw_climb_angle = 20
 set nav_fw_dive_angle = 15
-# Acelerador en NAV: crucero 1400 + 60 us por grado de nariz arriba -> desde ~10 grados de ascenso va a 2000 (motor al maximo).
-# Con 30 us/grado y subida limitada a 15 grados llegaba solo a 1850 en NAV (en MANUAL el motor llega a 2000)
+# Acelerador en NAV: crucero 1400 + 60 us por grado de nariz arriba -> desde ~8 grados de ascenso llega al tope de 1900.
+# Tope en NAV: 1900 = 90 % del motor (rango 1000-2000). Antes 2000 (100 %). Vale para todos los modos NAV
+# (WP, RTH, CRUISE, ALTHOLD); en MANUAL/ANGLE el motor sigue llegando a 2000.
+# Con menos motor sube mas lento: si en el ascenso el OSD muestra menos de ~13 m/s, bajar nav_fw_climb_angle a 15-17.
 set nav_fw_cruise_thr = 1400
 set nav_fw_pitch2thr = 60
-set nav_fw_max_thr = 2000
+set nav_fw_max_thr = 1900
 # Minimo del acelerador en NAV: 1000 (default 1200). En el RTH desde 2000 m (vuelo 10) bajo 6 min con el motor a ~1260
 # sin necesidad: planeando con el motor apagado baja 2-5 m/s. Con 1000 el motor queda en el ralenti (throttle_idle 0).
 set nav_fw_min_thr = 1000
@@ -223,8 +232,8 @@ set nav_rth_home_altitude = 30000
 # del punto de armado (default 200 m, maximo 650 m). Los safehomes se cargan en Mission Control del Configurator.
 # 650 m (antes 400): en el vuelo del 2026-12-08 se armo a 585 m del safehome 0 y el RTH volvio al punto de armado.
 set safehome_max_distance = 65000
-# Safehome 0 (cargado desde Mission Control, 2026-12-08): lat/lon en grados x 10.000.000.
-safehome 0 1 -356963899 -637553502
+# Safehome 0 (leido de la placa el 2026-12-12, confirmado como correcto): lat/lon en grados x 10.000.000.
+safehome 0 1 -365884179 -641921225
 # Aproximacion del safehome 0: <idx> <alt aproximacion cm> <alt aterrizaje cm> <direccion 0=izq> <rumbo1> <rumbo2> <ref nivel del mar>
 # Con los dos rumbos en 0 INAV no hace la aproximacion con pista: en failsafe (nav_rth_allow_landing = FS_ONLY)
 # aterriza orbitando sobre el punto, y toca tierra en algun lugar del circulo de nav_fw_loiter_radius (300 m).
@@ -232,13 +241,20 @@ fwapproach 0 30000 500 0 0 0 0
 # Aproximacion para un WP de aterrizaje de la mision 1 (indice 8; ya estaba en la placa, puesta por el Configurator)
 fwapproach 8 6000 500 0 0 0 0
 
+# --- Mision WP (leida de la placa el 2026-12-12, confirmada como correcta) ---
+# wp <idx> <accion 1=WAYPOINT> <lat> <lon> <alt cm> <p1> <p2> <p3> <flag 165=ultimo WP>
+# Un solo WP a 3000 m (300000 cm). Al terminar la mision INAV hace RTH. Se guarda en la EEPROM con save
+# y se carga al encender (nav_wp_load_on_boot = ON).
+wp reset
+wp 0 1 -365883041 -641922358 300000 0 0 0 165
+
 # --- Modos (AUX1 = CH5 ... ) ---
 # CH5 alto            -> ARM
 # CH6 bajo/medio/alto -> MANUAL / ANGLE / NAV WP (mision)
 # CH7 alto            -> NAV RTH
 # TURN ASSIST (id 35) en el mismo rango de CH6 que ANGLE: en ANGLE agrega la profundidad/yaw de un giro coordinado,
 # asi el ala vira cerrado sin perder altura (en NAV INAV ya lo activa solo)
-# CH8 sin uso (no se usa NAV LAUNCH: siempre se despega a mano en MANUAL o ANGLE)
+# CH8 sin uso (NAV LAUNCH no tiene interruptor: queda siempre activo con feature FW_LAUNCH)
 aux 0 0 0 1700 2100
 aux 1 12 1 900 1300
 aux 2 1 1 1300 2100
